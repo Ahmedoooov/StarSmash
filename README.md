@@ -23,5 +23,5 @@ Works on phones (drag) and computers (mouse). No install, no account, no trackin
 
 ## Credits
 
-- Breaking glass is layered from [Kenney's Impact Sounds](https://kenney.nl/assets/impact-sounds) (public domain, CC0), mixed with generated sound.
+- Breaking glass is layered from [Kenney's Impact Sounds](https://kenney.nl/assets/impact-sounds) and Wyzowl's SFX Kit (both public domain, CC0), mixed with generated sound.
 - Inspired by [Sinuous](https://hakim.se/sinuous/) by Hakim El Hattab. This is a separate game with its own code, music and sounds.
