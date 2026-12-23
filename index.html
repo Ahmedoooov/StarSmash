@@ -28,6 +28,7 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 <style>
 #top{position:absolute;top:10px;left:16px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;color:var(--soft)}
 #top b{display:block;color:var(--ink);font-weight:500;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+#mbar{display:block;width:84px;height:5px;border-radius:3px;background:#24313c;overflow:hidden;margin:4px 0 3px}#move{display:block;height:100%;border-radius:3px;background:var(--go);transform-origin:left;transform:scaleX(0)}
 #pauseb{pointer-events:auto;width:48px;padding:0;display:grid;place-items:center}
 .scr{position:absolute;inset:0;overflow:auto;padding:24px;display:grid;align-content:safe center;justify-items:center;text-align:center;gap:12px}
 #pause,#over{background:#07090fd9}#how{background:#07090ff2}
@@ -45,14 +46,14 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
 #pows{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}#pows li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;color:var(--soft);line-height:1.3}
 #pows i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:500;color:#06201a}#pows b{color:var(--ink);font-weight:500}
 </style>
-<div id="top" hidden><span><b id="n">0</b><span id="state"></span></span><button id="pauseb" aria-label="Pause"><svg width="16" height="18" fill="currentColor" aria-hidden="true"><rect width="5" height="18" rx="1.5"/><rect x="11" width="5" height="18" rx="1.5"/></svg></button></div>
+<div id="top" hidden><span><b id="n">0</b><i id="mbar" aria-hidden="true"><i id="move"></i></i><span id="state"></span></span><button id="pauseb" aria-label="Pause"><svg width="16" height="18" fill="currentColor" aria-hidden="true"><rect width="5" height="18" rx="1.5"/><rect x="11" width="5" height="18" rx="1.5"/></svg></button></div>
 <div class="scr" id="menu"><h1>Star smash</h1><p id="best">Fly. Dodge. Smash.</p><button class="go" id="play">Play</button><button id="howb">How to play</button><button class="snd">Sound: on</button></div>
 <div class="scr" id="how" hidden><h2>How to play</h2>
 <div><h3>The goal</h3><p>Stay alive as long as you can. You fly up through space, the red stars fly at you, and they keep getting faster.</p></div>
 <div><h3>Steering</h3><p>On a phone, drag your finger anywhere. On a computer, move the mouse.</p></div>
 <div><h3>Your lives</h3><p>The dots on your tail are spare lives. Each hit costs one. With none left, the next hit ends the game.</p></div>
 <div><h3>Power-ups</h3><p>One comes at a time. Catch it before it flies past.</p><ul id="pows"></ul></div>
-<div><h3>Scoring</h3><p>You score for every second and for moving around. Smash stars quickly one after another and each is worth more, up to 100 points.</p></div>
+<div><h3>Scoring</h3><p>Keep moving! The farther and faster you fly across the screen, the faster your score climbs. The green bar under your score shows how much you're earning. Staying in one spot earns almost nothing. Smashed stars give 1 to 5 points each, more when you smash them quickly in a row.</p></div>
 <button class="go" id="howgo">Play</button><button id="howx">Back</button></div>
 <div class="scr" id="pause" hidden><h2>Paused</h2><button class="go" id="resume">Continue</button><button id="restart">Start again</button><button class="snd">Sound: on</button><button id="quit">Quit to menu</button></div>
 <div class="scr" id="over" hidden><p id="rec">Game over</p><div id="score">0</div><div class="stats" id="stats"></div><button class="go" id="again">Play again</button><button id="home">Menu</button></div>
@@ -190,7 +191,7 @@ function g2(ctx,v,to){const n=ctx.createGain();n.gain.value=v;n.connect(to);retu
 // ---------- Game ----------
 const $=i=>document.getElementById(i),c=$('c'),k=c.getContext('2d'),TAU=6.2832;
 let W,H,mu=null,ac=null,mode='menu',voice=VOICES[Math.random()*3|0],score=0,smashed=0,chain=0,lives=2,time=0,safe=0,nextS=6,left=0,total=1,muted=false,last=0,T=0,ring=11,small=1,shake=0,best=0;
-try{best=+localStorage.getItem('star-smash-best')||0;muted=localStorage.getItem('star-smash-muted')==='1'}catch(e){}
+try{best=+localStorage.getItem('star-smash-best-2')||0;muted=localStorage.getItem('star-smash-muted')==='1'}catch(e){}
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const me={x:0,y:0,tx:0,ty:0},trail=[],stars=[],bits=[],dust=[],pops=[];
 function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;k.setTransform(d,0,0,d,0,0);
@@ -218,26 +219,32 @@ function take(s){const k=s.good,[col,name,what]=POW[k];shards(s.x,s.y,5,18,col);
 function aim(e){if(mode!=='play')return;me.tx=e.clientX;me.ty=Math.max(10,e.clientY-(e.pointerType==='touch'?56:0))}
 c.addEventListener('pointerdown',aim);c.addEventListener('pointermove',aim);
 function shards(x,y,r,n,col){for(let i=0;i<n;i++){const a=Math.random()*TAU,v=60+Math.random()*260;bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,a,w:(Math.random()-.5)*14,r:2+Math.random()*r,l:1,col:i%3?col:'#e6fbff'})}}
-function burst(s){smashed++;mu.smash(Math.max(-1,Math.min(1,(s.x/W*2-1)*.7)));chain=Math.max(chain,mu.combo+1);const p=10*(Math.min(mu.combo,9)+1);score+=p;pops.push({x:s.x,y:s.y,l:1,t:'+'+p});shake=still?0:4;shards(s.x,s.y,s.r,14,'#ff9a94')}
+function burst(s){smashed++;mu.smash(Math.max(-1,Math.min(1,(s.x/W*2-1)*.7)));chain=Math.max(chain,mu.combo+1);const p=Math.min(mu.combo,4)+1;score+=p;pops.push({x:s.x,y:s.y,l:1,t:'+'+p});shake=still?0:4;shards(s.x,s.y,s.r,14,'#ff9a94')}
 function hit(){mu.hurt();shake=still?0:14;shards(me.x,me.y,7,26,'#8fe9ff');safe=2;
  for(let i=stars.length;i--;)if(Math.hypot(stars[i].x-me.x,stars[i].y-me.y)<110)stars.splice(i,1);
  if(--lives<0)over()}
-function over(){mode='over';for(const q in on)on[q]=0;mu.warp(false);mu.calm();mu.scene(false);const s=Math.floor(score),rec=s>best;if(rec){best=s;try{localStorage.setItem('star-smash-best',s)}catch(e){}}
+function over(){mode='over';for(const q in on)on[q]=0;mu.warp(false);mu.calm();mu.scene(false);const s=Math.floor(score),rec=s>best;if(rec){best=s;try{localStorage.setItem('star-smash-best-2',s)}catch(e){}}
  $('rec').textContent=rec?'New best score!':'Game over. Your best is '+best.toLocaleString('en');$('score').textContent=s.toLocaleString('en');
  $('stats').innerHTML=[[clock(time),'survived'],[smashed,'smashed'],[chain,'best chain']].map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join('');
  setTimeout(()=>{if(mode==='over')show('over','again')},800)}
 const clock=t=>(t/60|0)+':'+String(t%60|0).padStart(2,'0');
+// Scoring: almost nothing for sitting still, a lot for crossing the screen fast.
+// Travel is the straight distance covered in the last 0.35 s, so tiny wiggles on the spot earn nothing extra.
+let path=[],move=0;
+function earn(dt){path.push([time,me.x,me.y]);while(path.length>2&&time-path[0][0]>.35)path.shift();
+ const a=path[0],v=Math.hypot(me.x-a[1],me.y-a[2])/Math.max(.1,time-a[0])/Math.hypot(W,H);   // screens per second
+ move+=(Math.min(v,1.5)-move)*(1-Math.exp(-dt*7));return 1.5+14*move**1.3}
 function frame(t){
  const dt=mode==='paused'?0:Math.min(.04,(t-last)/1000||0),live=mode!=='over';last=t;T+=dt;
  left=mu?Math.max(0,mu.hotUntil-ac.currentTime):0;
- const hot=left>0&&live,ease=1-Math.exp(-dt*14),ox=me.x,oy=me.y;
+ const hot=left>0&&live,ease=1-Math.exp(-dt*14);
  if(mode==='menu'){me.tx=W*.5+Math.sin(T*.7)*Math.min(W*.24,220);me.ty=H*.27+Math.sin(T*1.1)*H*.07}
  if(live){me.x+=(me.tx-me.x)*ease;me.y+=(me.ty-me.y)*ease;safe=Math.max(0,safe-dt)}
- if(mode==='play'){time+=dt;score+=dt*12+Math.hypot(me.x-ox,me.y-oy)*.02;
+ if(mode==='play'){time+=dt;score+=dt*earn(dt);
   // One power-up at a time: none on its way, none running, then a short gap. (Checked against the original: one every 6 to 11 s.)
   if(hot||on.M>0||on.G>0||on.T>0||stars.some(s=>s.good))nextS=time+3.5+Math.random()*3;else if(time>nextS)spawn(choose());
   for(const k in on)if(on[k]>0&&(on[k]-=dt)<=0){on[k]=0;if(k==='T')mu.warp(false)}}
- if(mode==='play'){$('n').textContent=Math.floor(score).toLocaleString('en');$('state').textContent=[hot&&'Shield '+Math.ceil(left),...Object.keys(on).map(k=>on[k]>0&&POW[k][1]+' '+Math.ceil(on[k]))].filter(Boolean)[0]||'Speed '+(pace()/.75).toFixed(1)+'×'}
+ if(mode==='play'){$('n').textContent=Math.floor(score).toLocaleString('en');$('move').style.transform='scaleX('+Math.min(1,move/.9).toFixed(3)+')';$('state').textContent=[hot&&'Shield '+Math.ceil(left),...Object.keys(on).map(k=>on[k]>0&&POW[k][1]+' '+Math.ceil(on[k]))].filter(Boolean)[0]||'Speed '+(pace()/.75).toFixed(1)+'×'}
  fly+=(pace()*(hot?1.25:1)*(on.T>0?.4:1)-fly)*(1-Math.exp(-dt*3));small+=((on.M>0?.5:1)-small)*(1-Math.exp(-dt*6));trail.unshift({x:me.x,y:me.y,a:0});for(const p of trail)p.a+=dt,p.x-=80*Math.min(fly,2)*dt,p.y+=80*Math.min(fly,2)*dt;while(trail.length&&trail[trail.length-1].a>.85)trail.pop();
  ring+=((hot?38:11)-ring)*(1-Math.exp(-dt*9));
  const area=Math.min(1.8,Math.max(.8,W*H/320000)),want=(hot?30:15+Math.min(time,120)*.09)*area;
@@ -283,7 +290,7 @@ async function play(){
  let known;try{known=localStorage.getItem('star-smash-rules');localStorage.setItem('star-smash-rules','1')}catch(e){known=1}
  await wake();if(!known&&mode==='menu'&&$('how').hidden){show('how','howgo');$('how').scrollTop=0;return}   // first visit: rules before the first round
  voice=mu.voice=VOICES[(VOICES.indexOf(voice)+1)%3];                                     // a different tune every round
- mu.calm();mu.warp(false);mu.scene(true);stars.length=bits.length=pops.length=0;score=time=smashed=chain=0;lives=2;safe=1.5;nextS=4;lifeAt=0;prev='';shown={};seen={};for(const q in on)on[q]=0;
+ mu.calm();mu.warp(false);mu.scene(true);stars.length=bits.length=pops.length=0;score=time=smashed=chain=move=0;path=[];lives=2;safe=1.5;nextS=4;lifeAt=0;prev='';shown={};seen={};for(const q in on)on[q]=0;
  me.tx=W/2;me.ty=H*.62;mode='play';show('')}
 function pause(){if(mode!=='play')return;mode='paused';ac.suspend();show('pause','resume')}
 async function resume(){if(mode!=='paused')return;await ac.resume();safe=Math.max(safe,1);mode='play';show('')}
